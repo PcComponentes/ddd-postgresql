@@ -17,12 +17,12 @@
     "require": {
         "ext-pdo": "*",
         "ext-json": "*",
-        "php": "^8.2",
+        "php": "^8.3",
         "pccomponentes/ddd": "^4.0",
         "doctrine/dbal": "^3.0 || ^4.0"
     },
     "require-dev": {
-        "pccomponentes/coding-standard": "^1.1"
+        "pccomponentes/coding-standard": "^3.3.5"
     },
     "config": {
         "allow-plugins": {
