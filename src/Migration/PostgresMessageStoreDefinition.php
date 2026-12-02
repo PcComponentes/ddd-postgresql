@@ -5,8 +5,8 @@ namespace PcComponentes\DddPostgreSQL\Migration;
 
 final class PostgresMessageStoreDefinition
 {
-    public const EVENT_STORE = 'event_store';
-    public const SNAPSHOT_STORE = 'snapshot_store';
+    public const string EVENT_STORE = 'event_store';
+    public const string SNAPSHOT_STORE = 'snapshot_store';
 
     public static function eventStoreUpSchema(): string
     {

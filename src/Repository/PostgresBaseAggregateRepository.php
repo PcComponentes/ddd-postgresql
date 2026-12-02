@@ -16,18 +16,11 @@ use PcComponentes\Ddd\Util\Message\Serialization\JsonApi\AggregateMessageStreamD
 
 abstract class PostgresBaseAggregateRepository
 {
-    protected Connection $connection;
-    protected AggregateMessageStreamDeserializer $deserializer;
-    private string $occurredOnFormat;
-
     final public function __construct(
-        Connection $connection,
-        AggregateMessageStreamDeserializer $deserializer,
-        string $occurredOnFormat = 'U',
+        protected Connection $connection,
+        protected AggregateMessageStreamDeserializer $deserializer,
+        private string $occurredOnFormat = 'U',
     ) {
-        $this->connection = $connection;
-        $this->deserializer = $deserializer;
-        $this->occurredOnFormat = $occurredOnFormat;
     }
 
     abstract protected function tableName(): string;
@@ -82,7 +75,7 @@ abstract class PostgresBaseAggregateRepository
             ),
         );
         $value = $aggregateId->value();
-        $timestamp = $this->mapDatetime($since);
+        $timestamp = $this->mapDateTime($since);
         $stmt->bindValue('aggregate_id', $value, ParameterType::STRING);
         $stmt->bindValue('occurred_on', $timestamp, ParameterType::STRING);
         $result = $stmt->executeQuery();
@@ -171,9 +164,7 @@ abstract class PostgresBaseAggregateRepository
         );
         $stmt->bindValue('aggregateId', $aggregateId->value(), ParameterType::STRING);
 
-        $result = $stmt->executeQuery()->fetchAssociative();
-
-        return $result['count'];
+        return (int) $stmt->executeQuery()->fetchOne();
     }
 
     protected function countGivenEventsByAggregateId(Uuid $aggregateId, string ...$eventNames): int
@@ -188,7 +179,7 @@ abstract class PostgresBaseAggregateRepository
         $stmt->setParameter('aggregateId', $aggregateId->value(), ParameterType::STRING);
         $stmt->setParameter('eventNames', $eventNames, ArrayParameterType::STRING);
 
-        return $stmt->executeQuery()->fetchOne();
+        return (int) $stmt->executeQuery()->fetchOne();
     }
 
     protected function countFilteredEventsByAggregateId(Uuid $aggregateId, string ...$eventNames): int
@@ -203,7 +194,7 @@ abstract class PostgresBaseAggregateRepository
         $stmt->setParameter('aggregateId', $aggregateId->value(), ParameterType::STRING);
         $stmt->setParameter('eventNames', $eventNames, ArrayParameterType::STRING);
 
-        return $stmt->executeQuery()->fetchOne();
+        return (int) $stmt->executeQuery()->fetchOne();
     }
 
     protected function countByAggregateIdSince(Uuid $aggregateId, DateTimeValueObject $since): int
@@ -217,11 +208,9 @@ abstract class PostgresBaseAggregateRepository
             ),
         );
         $stmt->bindValue('aggregateId', $aggregateId->value(), ParameterType::STRING);
-        $stmt->bindValue('occurred_on', $this->mapDatetime($since), ParameterType::STRING);
+        $stmt->bindValue('occurred_on', $this->mapDateTime($since), ParameterType::STRING);
 
-        $result = $stmt->executeQuery()->fetchAssociative();
-
-        return $result['count'];
+        return (int) $stmt->executeQuery()->fetchOne();
     }
 
     protected function countByAggregateIdSinceVersion(Uuid $aggregateId, int $aggregateVersion)
@@ -237,9 +226,7 @@ abstract class PostgresBaseAggregateRepository
         $stmt->bindValue('aggregateId', $aggregateId->value(), ParameterType::STRING);
         $stmt->bindValue('aggregateVersion', $aggregateVersion, ParameterType::INTEGER);
 
-        $result = $stmt->executeQuery()->fetchAssociative();
-
-        return $result['count'];
+        return (int) $stmt->executeQuery()->fetchOne();
     }
 
     protected function queryByAggregateIdPaginated(Uuid $aggregateId, int $offset, int $limit): array
@@ -274,7 +261,7 @@ abstract class PostgresBaseAggregateRepository
         Uuid $aggregateId,
         int $offset,
         int $limit,
-        string ...$eventNames
+        string ...$eventNames,
     ): array {
         $result = $this->connection
             ->createQueryBuilder()
@@ -303,7 +290,7 @@ abstract class PostgresBaseAggregateRepository
         Uuid $aggregateId,
         int $offset,
         int $limit,
-        string ...$eventNames
+        string ...$eventNames,
     ): array {
         $result = $this->connection
             ->createQueryBuilder()
@@ -333,7 +320,7 @@ abstract class PostgresBaseAggregateRepository
         $stmt->bindValue('message_id', $message->messageId()->value(), ParameterType::STRING);
         $stmt->bindValue('aggregate_id', $message->aggregateId()->value(), ParameterType::STRING);
         $stmt->bindValue('aggregate_version', $message->aggregateVersion(), ParameterType::INTEGER);
-        $stmt->bindValue('occurred_on', $this->mapDatetime($message->occurredOn()), ParameterType::STRING);
+        $stmt->bindValue('occurred_on', $this->mapDateTime($message->occurredOn()), ParameterType::STRING);
         $stmt->bindValue('message_name', $message::messageName(), ParameterType::STRING);
         $stmt->bindValue(
             'payload',
@@ -342,7 +329,7 @@ abstract class PostgresBaseAggregateRepository
         );
     }
 
-    private function convertResultToStream($event): AggregateMessageStream
+    private function convertResultToStream(array $event): AggregateMessageStream
     {
         return new AggregateMessageStream(
             $event['message_id'],
