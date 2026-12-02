@@ -17,7 +17,13 @@ final class PostgresSnapshotStoreRepository extends PostgresBaseAggregateReposit
 
     public function get(Uuid $aggregateId): ?Snapshot
     {
-        return $this->findOneByAggregateId($aggregateId);
+        $snapshot = $this->findOneByAggregateId($aggregateId);
+
+        if (null !== $snapshot && !$snapshot instanceof Snapshot) {
+            throw new \UnexpectedValueException('The snapshot store must contain snapshots.');
+        }
+
+        return $snapshot;
     }
 
     public function remove(Snapshot $snapshot): void

@@ -3,4 +3,3 @@ services:
     build: .
     volumes:
       - .:/var/app
-      - ~/.composer:/.composer

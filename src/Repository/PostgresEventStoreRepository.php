@@ -50,7 +50,13 @@ final class PostgresEventStoreRepository extends PostgresBaseAggregateRepository
 
     public function getByMessageId(Uuid $messageId): ?DomainEvent
     {
-        return $this->findByMessageId($messageId);
+        $event = $this->findByMessageId($messageId);
+
+        if (null !== $event && !$event instanceof DomainEvent) {
+            throw new \UnexpectedValueException('The event store must contain domain events.');
+        }
+
+        return $event;
     }
 
     public function getByMessageName(string $messageName): array
